@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Entrega de Turno — Command Center</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+:root{
+  --blue:#0071CE;--bd:#004F99;--bl:#E8F3FC;
+  --yellow:#FFC220;--bg:#F0F4F8;--brd:#D0DAE5;
+  --txt:#1D2939;--mt:#667085;
+  --ok:#027A48;--okb:#ECFDF3;
+  --wn:#B54708;--wnb:#FFFAEB;
+  --er:#B42318;--erb:#FEF3F2;
+  --sans:'IBM Plex Sans',sans-serif;--mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);font-family:var(--sans);color:var(--txt);min-height:100vh}
+
+.topbar{background:var(--blue);height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:100;box-shadow:0 2px 10px rgba(0,79,153,.35)}
+.tb-l{display:flex;align-items:center;gap:12px}
+.spark{display:flex;gap:3px}
+.spark span{display:block;width:5px;height:5px;background:var(--yellow);border-radius:50%}
+.spark span:nth-child(1),.spark span:nth-child(3){transform:translateY(-5px)}
+.brand{color:#fff;font-weight:700;font-size:16px}
+.brand em{color:var(--yellow);font-style:normal}
+.tb-sep{width:1px;height:20px;background:rgba(255,255,255,.25)}
+.tb-sub{color:rgba(255,255,255,.7);font-size:12px}
+.tb-r{display:flex;align-items:center;gap:12px}
+.shift-pill{padding:3px 12px;border-radius:20px;font-size:11px;font-family:var(--mono);font-weight:600;border:1.5px solid}
+.morning  {background:rgba(255,194,32,.2); border-color:var(--yellow);color:var(--yellow)}
+.afternoon{background:rgba(100,210,255,.15);border-color:#63d4ff;color:#9ee8ff}
+.night    {background:rgba(180,140,255,.15);border-color:#b48cff;color:#d4baff}
+.clock{font-family:var(--mono);font-size:13px;color:rgba(255,255,255,.8)}
+
+.layout{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 58px)}
+
+.sidebar{background:#fff;border-right:1px solid var(--brd);padding:18px 0 28px;position:sticky;top:58px;height:calc(100vh - 58px);overflow-y:auto;display:flex;flex-direction:column}
+.sb-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--mt);padding:8px 14px 5px;display:block}
+.sb-btn{width:100%;display:flex;align-items:center;gap:9px;padding:8px 14px;border:none;background:transparent;color:var(--txt);font-family:var(--sans);font-size:13px;font-weight:500;cursor:pointer;text-align:left;transition:background .1s}
+.sb-btn:hover{background:var(--bg)}
+.sb-btn.active{background:var(--bl);color:var(--blue);font-weight:600;border-left:3px solid var(--blue)}
+.sb-ic{font-size:14px;width:20px;text-align:center;flex-shrink:0}
+.sb-dot{width:7px;height:7px;border-radius:50%;background:var(--brd);margin-left:auto;flex-shrink:0;transition:background .3s}
+.sb-dot.ok  {background:var(--ok)}
+.sb-dot.busy{background:var(--yellow);animation:bl .8s infinite}
+.sb-dot.fail{background:var(--er)}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.2}}
+.sb-div{height:1px;background:var(--brd);margin:10px 14px}
+.sb-sp{flex:1}
+.corte{padding:8px 14px}
+.corte-chip{padding:7px 10px;background:var(--bl);border:1px solid #B6D9F7;border-radius:7px;font-size:11px;font-family:var(--mono);color:var(--blue);font-weight:600}
+.sender{padding:8px 14px}
+.sender label{display:block;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--mt);margin-bottom:6px}
+.sender select{width:100%;padding:7px 9px;border:1.5px solid var(--brd);border-radius:7px;font-family:var(--sans);font-size:12px;background:var(--bg);color:var(--txt);cursor:pointer;outline:none}
+.sender select:focus{border-color:var(--blue)}
+.btn-send{display:flex;align-items:center;justify-content:center;gap:7px;width:calc(100% - 28px);margin:0 14px;padding:12px;background:#107C10;color:#fff;border:none;border-radius:9px;font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;transition:all .2s}
+.btn-send:hover{background:#0a5c0a;box-shadow:0 4px 12px rgba(16,124,16,.3);transform:translateY(-1px)}
+.btn-send:active{transform:none}
+.btn-send:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-ref{display:flex;align-items:center;justify-content:center;gap:6px;width:calc(100% - 28px);margin:8px 14px 0;padding:8px;background:transparent;color:var(--mt);border:1.5px solid var(--brd);border-radius:9px;font-family:var(--sans);font-size:12px;cursor:pointer;transition:all .15s}
+.btn-ref:hover{border-color:var(--blue);color:var(--blue);background:var(--bl)}
+
+/* EXT STATUS */
+.ext-status{margin:0 14px 10px;padding:8px 10px;border-radius:7px;font-size:11px;font-family:var(--mono);font-weight:600;display:flex;align-items:center;gap:6px}
+.ext-status.waiting{background:var(--wnb);color:var(--wn);border:1px solid #FDE8A0}
+.ext-status.loading{background:var(--bl);color:var(--blue);border:1px solid #B6D9F7}
+.ext-status.ready  {background:var(--okb);color:var(--ok);border:1px solid #ABEFC6}
+.ext-status.error  {background:var(--erb);color:var(--er);border:1px solid #FECDCA}
+
+.main{padding:22px 26px 48px}
+.ph{margin-bottom:18px}
+.ph h1{font-size:19px;font-weight:700;letter-spacing:-.3px}
+.ph p{font-size:13px;color:var(--mt);margin-top:3px}
+
+.card{background:#fff;border:1px solid var(--brd);border-radius:11px;margin-bottom:16px;overflow:hidden}
+.card:hover{box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.card-hd{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;cursor:pointer;border-bottom:1px solid var(--brd)}
+.card-hd:hover{background:#FAFBFC}
+.card-title{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px}
+.ci{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.ci-bl{background:var(--bl)}.ci-yl{background:#FFF8E1}.ci-gn{background:var(--okb)}.ci-pp{background:#F5F0FF}.ci-gr{background:var(--bg)}
+.chip{font-size:11px;font-family:var(--mono);font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid}
+.chip.blue  {background:var(--bl);color:var(--blue);border-color:#B6D9F7}
+.chip.yellow{background:#FFFAEB;color:var(--wn);border-color:#FDE8A0}
+.chip.green {background:var(--okb);color:var(--ok);border-color:#ABEFC6}
+.chip.gray  {background:var(--bg);color:var(--mt);border-color:var(--brd)}
+.chip.red   {background:var(--erb);color:var(--er);border-color:#FECDCA}
+.chev{font-size:10px;color:var(--mt);transition:transform .2s;margin-left:8px}
+.chev.open{transform:rotate(180deg)}
+.card-body{padding:18px;display:none}
+.card-body.open{display:block}
+
+.tw{overflow-x:auto;border-radius:7px;border:1px solid var(--brd)}
+.dt{width:100%;border-collapse:collapse;font-size:12px;min-width:540px}
+.dt th{background:var(--bg);padding:8px 12px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--mt);border-bottom:1px solid var(--brd);white-space:nowrap}
+.dt td{padding:9px 12px;border-bottom:1px solid #F2F5F8;vertical-align:top;line-height:1.4}
+.dt tr:last-child td{border-bottom:none}
+.dt tr:hover td{background:#FAFCFF}
+.tnum{font-family:var(--mono);font-weight:600;color:var(--blue);font-size:11px;white-space:nowrap}
+.sv{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;white-space:nowrap}
+.s1{background:#FEF3F2;color:#B42318;border:1px solid #FECDCA}
+.s2{background:#FFF6ED;color:#B54708;border:1px solid #FDDCAB}
+.s3{background:#FFFAEB;color:#B54708;border:1px solid #FEDF89}
+.s4{background:var(--okb);color:var(--ok);border:1px solid #ABEFC6}
+.stt{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:600}
+.st-o{background:#EFF8FF;color:#175CD3;border:1px solid #B2DDFF}
+.st-c{background:var(--bg);color:var(--mt);border:1px solid var(--brd)}
+.st-p{background:#F5F0FF;color:#6938EF;border:1px solid #D9D6FE}
+
+.dyna-wrap{border-radius:8px;overflow:hidden;border:1px solid var(--brd);background:var(--bg);min-height:100px;display:flex;align-items:center;justify-content:center}
+.dyna-wrap img{width:100%;display:block}
+.dyna-wrap .placeholder{text-align:center;padding:24px;color:var(--mt);font-size:13px}
+
+.chg-list{display:flex;flex-direction:column;gap:7px}
+.chg-item{padding:11px 13px;border:1px solid var(--brd);border-radius:7px;background:var(--bg)}
+.chg-top{display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap}
+.chg-num{font-family:var(--mono);font-weight:600;color:var(--blue);font-size:11px}
+.chg-desc{font-size:13px;line-height:1.4;margin-bottom:5px}
+.chg-dt{font-size:11px;color:var(--mt);font-family:var(--mono)}
+
+.free{width:100%;padding:11px 13px;border:1.5px solid var(--brd);border-radius:7px;font-family:var(--sans);font-size:13px;line-height:1.6;color:var(--txt);background:var(--bg);resize:vertical;outline:none;transition:all .15s;min-height:85px}
+.free:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(0,113,206,.08)}
+.free::placeholder{color:#98A2B3}
+
+.empty{text-align:center;padding:28px 18px;color:var(--mt)}
+.empty .ei{font-size:24px;margin-bottom:6px}
+.empty p{font-size:13px}
+
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:rot .5s linear infinite}
+.spin-blue{border:2px solid rgba(0,113,206,.2);border-top-color:var(--blue)}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+.toast{position:fixed;bottom:20px;right:20px;padding:11px 16px;border-radius:9px;font-size:13px;font-weight:600;z-index:999;display:flex;align-items:center;gap:7px;opacity:0;transform:translateY(50px);transition:all .3s cubic-bezier(.34,1.56,.64,1);pointer-events:none;color:#fff;background:#1D2939}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.ok{background:var(--ok)}.toast.er{background:var(--er)}.toast.wn{background:var(--wn)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="tb-l">
+    <div class="spark"><span></span><span></span><span></span></div>
+    <div class="brand">Wal<em>*</em>Mart de México</div>
+    <div class="tb-sep"></div>
+    <span class="tb-sub">Command Center — Observabilidad</span>
+  </div>
+  <div class="tb-r">
+    <div class="shift-pill" id="shift-pill">—</div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <span class="sb-lbl">Secciones</span>
+    <button class="sb-btn active" data-target="sec-dyna"><span class="sb-ic">📸</span>Dynatrace<span class="sb-dot" id="dot-dyna"></span></button>
+    <button class="sb-btn" data-target="sec-inc"><span class="sb-ic">🎫</span>Incidentes<span class="sb-dot" id="dot-inc"></span></button>
+    <button class="sb-btn" data-target="sec-chg"><span class="sb-ic">🔧</span>Cambios<span class="sb-dot" id="dot-chg"></span></button>
+    <button class="sb-btn" data-target="sec-notes"><span class="sb-ic">📝</span>Notas<span class="sb-dot" id="dot-notes"></span></button>
+    <button class="sb-btn" data-target="sec-ses"><span class="sb-ic">📡</span>Sesiones<span class="sb-dot" id="dot-ses"></span></button>
+    <div class="sb-div"></div>
+    <div class="ext-status waiting" id="ext-status">⏳ Esperando extensión...</div>
+    <div class="corte"><div class="corte-chip">🕐 <span id="corte-lbl">Calculando...</span></div></div>
+    <div class="sender">
+      <label for="sel-sender">Quien envía</label>
+      <select id="sel-sender">
+        <option value="Enrique Sandoval">Enrique Sandoval</option>
+        <option value="Salvador Cruz Ruiz">Salvador Cruz Ruiz</option>
+        <option value="Aldo Rodriguez">Aldo Rodriguez</option>
+        <option value="Gerardo Lopez">Gerardo Lopez</option>
+        <option value="David Bautista">David Bautista</option>
+        <option value="Victor Garcia">Victor Garcia</option>
+        <option value="Luis Rojas">Luis Rojas</option>
+        <option value="David Santin" selected>David Santin</option>
+      </select>
+    </div>
+    <div class="sb-sp"></div>
+    <button class="btn-ref" id="btn-refresh">↻ Recargar datos</button>
+    <div style="height:8px"></div>
+    <button class="btn-send" id="btn-send"><span id="btn-send-txt">📨 Enviar a Teams</span></button>
+  </aside>
+
+  <main class="main">
+    <div class="ph">
+      <h1>Entrega de Turno</h1>
+      <p id="page-sub">Esperando datos de la extensión...</p>
+    </div>
+
+    <div class="card" id="sec-dyna">
+      <div class="card-hd" data-body="body-dyna" data-chev="chev-dyna">
+        <div class="card-title"><div class="ci ci-bl">📸</div>Alertas activas — Dynatrace</div>
+        <div style="display:flex;align-items:center">
+          <span class="chip blue" id="chip-dyna">Cargando...</span>
+          <span class="chev open" id="chev-dyna">▼</span>
+        </div>
+      </div>
+      <div class="card-body open" id="body-dyna">
+        <div class="dyna-wrap" id="dyna-wrap">
+          <div class="placeholder"><div style="font-size:26px;margin-bottom:8px">🖥️</div>Capturando Dynatrace...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="sec-inc">
+      <div class="card-hd" data-body="body-inc" data-chev="chev-inc">
+        <div class="card-title"><div class="ci ci-yl">🎫</div>Incidentes abiertos — últimos 15 días</div>
+        <div style="display:flex;align-items:center">
+          <span class="chip blue" id="chip-inc">Cargando...</span>
+          <span class="chev open" id="chev-inc">▼</span>
+        </div>
+      </div>
+      <div class="card-body open" id="body-inc">
+        <div class="empty"><div class="ei">⏳</div><p>Cargando incidentes...</p></div>
+      </div>
+    </div>
+
+    <div class="card" id="sec-chg">
+      <div class="card-hd" data-body="body-chg" data-chev="chev-chg">
+        <div class="card-title"><div class="ci ci-gn">🔧</div>Cambios activos del área</div>
+        <div style="display:flex;align-items:center">
+          <span class="chip blue" id="chip-chg">Cargando...</span>
+          <span class="chev open" id="chev-chg">▼</span>
+        </div>
+      </div>
+      <div class="card-body open" id="body-chg">
+        <div class="empty"><div class="ei">⏳</div><p>Cargando cambios...</p></div>
+      </div>
+    </div>
+
+    <div class="card" id="sec-notes">
+      <div class="card-hd" data-body="body-notes" data-chev="chev-notes">
+        <div class="card-title"><div class="ci ci-pp">📝</div>Notas</div>
+        <span class="chev open" id="chev-notes">▼</span>
+      </div>
+      <div class="card-body open" id="body-notes">
+        <textarea class="free" id="txt-notes" placeholder="TTs a dar seguimiento, alertamientos recurrentes, avisos importantes..."></textarea>
+      </div>
+    </div>
+
+    <div class="card" id="sec-ses">
+      <div class="card-hd" data-body="body-ses" data-chev="chev-ses">
+        <div class="card-title"><div class="ci ci-gr">📡</div>Sesiones activas / programadas</div>
+        <span class="chev open" id="chev-ses">▼</span>
+      </div>
+      <div class="card-body open" id="body-ses">
+        <textarea class="free" id="txt-ses" placeholder="N/A ó sesiones activas con link de Teams/Meet..."></textarea>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
